@@ -1,0 +1,132 @@
+import sqlite3
+
+from werkzeug.security import check_password_hash, generate_password_hash
+
+DB_PATH = "hub.db"
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS plans (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    price_per_term REAL NOT NULL,
+    max_students INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS schools (
+    id INTEGER PRIMARY KEY,        
+    name TEXT NOT NULL,
+    code TEXT NOT NULL UNIQUE,
+    plan_id INTEGER NOT NULL REFERENCES plans(id),
+    status TEXT NOT NULL DEFAULT 'active'
+        CHECK (status IN ('active', 'suspended')),
+    sms_balance REAL NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL
+        CHECK (role IN ('super_admin', 'school_admin', 'teacher')),
+    school_id INTEGER REFERENCES schools(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS students (
+    id INTEGER PRIMARY KEY,
+    school_id INTEGER NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+    admission_no TEXT NOT NULL,
+    full_name TEXT NOT NULL,
+    class_name TEXT NOT NULL,
+    parent_phone TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (school_id, admission_no)
+);
+
+CREATE TABLE IF NOT EXISTS fees (
+    id INTEGER PRIMARY KEY,
+    student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    term TEXT NOT NULL,
+    amount REAL NOT NULL CHECK (amount > 0)
+);
+
+CREATE TABLE IF NOT EXISTS payments (
+    id INTEGER PRIMARY KEY,    
+    student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    amount REAL NOT NULL CHECK (amount > 0),
+    method TEXT NOT NULL,
+    reference TEXT,
+    paid_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS activity_logs (
+    id INTEGER PRIMARY KEY,    
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    action TEXT NOT NULL,
+    detail TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT OR IGNORE INTO plans (name, price_per_term, max_students) VALUES
+    ('Basic', 5000, 100),    
+    ('Standard', 12000, 500),
+    ('Premium', 25000, 2000);
+"""
+
+
+def get_conn():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+    
+    
+def init_db():    
+    conn = get_conn()
+    conn.executescript(SCHEMA)
+    conn.commit()
+    conn.close()
+    
+    
+def create_user(username, password, role, school_id=None):    
+    conn = get_conn()
+    conn.execute(
+        "INSERT INTO users (username, password_hash, role, school_id) "
+        "VALUES (?, ?, ?, ?)",
+        (username, generate_password_hash(password), role, school_id),
+    )    
+    conn.commit()
+    conn.close()
+    
+    
+def verify_user(username, password):    
+    conn = get_conn()
+    row = conn.execute(
+        "SELECT * FROM users WHERE username = ?", (username,)
+    ).fetchone()
+    conn,close()
+    if row and check_password_hash(row["password_hash"], password):
+        return dict(row)
+    return None
+
+
+def log_activity(user_id, action, detail=None):    
+    conn = get_conn()
+    conn.execute(
+        "INSERT INTO activity_logs (user_id, action, detail) VALUES (?, ?, ?)",
+        (user_id, action, detail),
+    )    
+    conn.commit()
+    conn.close()
+    
+    
+if __name__ == "__main__":    
+    init_db()
+    conn = get_conn()
+    tables = conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
+    ).fetchall()
+    print([t["name"] for t in tables])
+    plans = conn.execute("SELECT name FROM plans ORDER BY id").fetchall()
+    print([p["name"] for p in plans])
+    conn.close()
