@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Schools - SchoolHub{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Add a school</h2>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>School name</label>
+    <input name="name" required>
+    <label>School code (short, unique)</label>
+    <input name="code" required>
+    <label>Plan</label>
+    <select name="plan_id">
+      {% for p in plans %}
+      <option value="{{ p.id }}">{{ p.name }} (KES {{ p.price_per_term }}/term, up to {{ p.max_students }} students)</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Create school</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>All schools</h2>
+  <table width="100%" cellpadding="6">
+    <tr align="left"><th>Name</th><th>Code</th><th>Plan</th><th>Students</th><th>Status</th><th></th></tr>
+    {% for s in schools %}
+    <tr>
+      <td>{{ s.name }}</td>
+      <td>{{ s.code }}</td>
+      <td>{{ s.plan_name }}</td>
+      <td>{{ s.student_count }}</td>
+      <td>{{ s.status }}</td>
+      <td>
+        <form method="post" action="{{ url_for('school_status', school_id=s.id) }}" style="margin:0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% if s.status == 'active' %}
+          <input type="hidden" name="status" value="suspended">
+          <button type="submit">Suspend</button>
+          {% else %}
+          <input type="hidden" name="status" value="active">
+          <button type="submit">Activate</button>
+          {% endif %}
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6">No schools yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}  

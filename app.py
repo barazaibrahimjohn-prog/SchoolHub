@@ -1,3 +1,4 @@
+import sqlite3
 import secrets
 from functools import wraps
 
@@ -45,7 +46,7 @@ def role_required(*roles):
         def wrapped(*args, **kwargs):
             if session.get("role") not in roles:
                 abort(403)
-            return view(*args **kwargs)
+            return view(*args, **kwargs)
         return wrapped
     return decorator
 
@@ -88,6 +89,39 @@ def logout():
 def dashboard():    
     return render_template("dashboard.html")
     
-    
+ 
+@app.route("/schools", methods=["GET", "POST"])
+@role_required("super_admin")
+def schools():
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        code = request.form.get("code", "").strip().upper()
+        plan_id = request.form.get("plan_id", type=int)
+        if not name or not code or not plan_id:
+            flash("Name, code and plan are required.")
+        else:
+            try:
+                db.create_school(name, code, plan_id)
+                db.log_activity(session["user_id"], "create_school", code)
+                flash("School created.")
+            except sqlite3.IntegrityError:
+                flash("That school code is already in use.")
+        return redirect(url_for("schools"))
+    return render_template(
+        "schools.html", schools=db.list_schools(), plans=db.list_plans()
+    )
+
+
+@app.route("/schools/<int:school_id>/status", methods=["POST"])
+@role_required("super_admin")
+def school_status(school_id):
+    status = request.form.get("status")
+    if status not in ("active", "suspended"):
+        avort(400)
+    db.set_school_status(school_id, status)
+    db.log_activity(session["user_id"], "school_" + status, str(school_id))
+    return redirect(url_for("schools"))   
+ 
+ 
 if __name__ == "__main__":    
     app.run(debug=True)

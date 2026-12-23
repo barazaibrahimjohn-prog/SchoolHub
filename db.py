@@ -119,6 +119,42 @@ def log_activity(user_id, action, detail=None):
     conn.commit()
     conn.close()
     
+
+def list_plans():
+    conn = get_conn()
+    rows = conn.execute("SELECT * FROM plans ORDER BY id").fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+    
+    
+def list_schools():
+    conn = get_conn()        
+    rows = conn.execute(
+        "SELECT s.*, p.name AS plan_name, "
+        "(SELECT COUNT(*) FROM students st WHERE st.school_id = s.id) "
+        "AS student_count "
+        "FROM schools s JOIN plans p ON p.id = s.plan_id ORDER BY s.id"
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def create_school(name, code, plan_id):
+    conn = get_conn()
+    conn.execute(
+        "INSERT INTO schools (name, code, plan_id) VALUES (?, ?, ?)",
+        (name, code, plan_id),
+    )
+    conn.commit()
+    conn.close()    
+    
+
+def set_school_status(school_id, status):
+    conn = get_conn()
+    conn.execute("UPDATE schools SET status = ? WHERE id = ?", (status, school_id))
+    conn.commit()
+    conn.close()
+
     
 if __name__ == "__main__":    
     init_db()

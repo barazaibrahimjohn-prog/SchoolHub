@@ -3,6 +3,6 @@
 {% block content %}
 <div class="card">
   <h2>Welcome, {{ session.username }}</h2>
-  <p>Your role: {{ session.role }}</p>
+  <p>Your role: {{ session.role }}</p> {% if session.role == 'super_admin' %}<p><a href="{{ url_for('schools') }}">Manage schools</a></p>{% endif %}
 </div>
 {% endblock %}
