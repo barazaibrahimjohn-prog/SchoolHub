@@ -104,7 +104,7 @@ def verify_user(username, password):
     row = conn.execute(
         "SELECT * FROM users WHERE username = ?", (username,)
     ).fetchone()
-    conn,close()
+    conn.close()
     if row and check_password_hash(row["password_hash"], password):
         return dict(row)
     return None

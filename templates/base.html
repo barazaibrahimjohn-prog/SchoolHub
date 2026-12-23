@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SchoolHub{% endblock %}</title>
+  <style>
+    body { font-family: Arial. sans-serif; background: #f2f4f8; margin: 0; }
+    nav { background: #2b3a55; color: white; padding: 12px 20px;
+          display: flex; justify-content: space-between; align-items: center; }
+    main { max-width: 900px; margin: 24px auto; padding: 0 16px; }      
+    .card { background: white; padding: 20px; border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 16px; }
+    input, select { padding: 8px; margin: 4px 0 12px; width: 100%;
+                    box-sizing: border-box; }
+    button { padding: 8px 14px; border: none; border-radius: 6px;
+             background: #3b6ef5; color: white; cursor: pointer; }
+    .flash { background: #fde8e8; color: #9b1c1c; padding: 10px;
+             border-radius: 6px; margin-bottom: 12px; }
+  </style>
+</head>
+<body>  
+  <nav>
+    <strong>SchoolHub</strong>
+    {% if session.user_id %}
+    <form method="post" action="{{ url_for('logout') }}" style="margin:0">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <span>{{ session.username }} ({{ session.role }})</span>
+      <button type="submit">Log out</button>
+    </form>  
+    {% endif %}
+  </nav>  
+  <main>
+    {% for message in get_flashed_messages() %}
+      <div class="flash">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

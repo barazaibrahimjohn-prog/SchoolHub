@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Log in - SchoolHub{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 360px; margin: 40px auto;">
+  <h2>Log in</h2>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Username</label>
+    <input name="username" required autofocus>
+    <label>Password</label>
+    <input name="password" type="password" required>
+    <button type="submit">Log in</button>
+  </form>
+</div>
+{% endblock %}  

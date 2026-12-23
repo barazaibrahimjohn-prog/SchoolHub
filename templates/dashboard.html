@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - SchoolHub{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Welcome, {{ session.username }}</h2>
+  <p>Your role: {{ session.role }}</p>
+</div>
+{% endblock %}
