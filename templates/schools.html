@@ -22,7 +22,7 @@
 <div class="card">
   <h2>All schools</h2>
   <table width="100%" cellpadding="6">
-    <tr align="left"><th>Name</th><th>Code</th><th>Plan</th><th>Students</th><th>Status</th><th></th></tr>
+    <tr align="left"><th>Name</th><th>Code</th><th>Plan</th><th>Students</th><th>Status</th><th></th></th>Create school admin</th></tr>
     {% for s in schools %}
     <tr>
       <td>{{ s.name }}</td>
@@ -42,9 +42,17 @@
           {% endif %}
         </form>
       </td>
+      <td>
+        <form method="post" action="{{ url_for('create_school_admin', school_id=s.id) }}" style="margin:0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input name="username" placeholder="username" required style="width:110px">
+          <input name="password" type="password" placeholder="password (8+)" required style="width:110px">
+          <button type="submit">Create</button>
+        </form>
+      </td>
     </tr>
     {% else %}
-    <tr><td colspan="6">No schools yet.</td></tr>
+    <tr><td colspan="7">No schools yet.</td></tr>
     {% endfor %}
   </table>
 </div>

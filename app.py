@@ -117,10 +117,29 @@ def schools():
 def school_status(school_id):
     status = request.form.get("status")
     if status not in ("active", "suspended"):
-        avort(400)
+        abort(400)
     db.set_school_status(school_id, status)
     db.log_activity(session["user_id"], "school_" + status, str(school_id))
     return redirect(url_for("schools"))   
+ 
+ 
+@app.route("/schools/<int:school_id>/admin", methods=["POST"])
+@role_required("super_admin")
+def create_school_admin(school_id):
+    if not db.get_school(school_id):
+        abort(404)
+    username = request.form.get("username", "").strip()
+    password = request.form.get("password", "")
+    if not username or len(password) < 8:
+        flash("Username required and password must be at least 8 characters.")
+    else:
+        try:
+            db.create_user(username, password, "school_admin", school_id)
+            db.log_activity(session["user_id"], "create_school_admin", username)
+            flash("School admin created.")
+        except sqlite3.IntegrityError:
+            flash("That username is already taken.")
+    return redirect(url_for("schools"))
  
  
 if __name__ == "__main__":    

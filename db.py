@@ -155,7 +155,18 @@ def set_school_status(school_id, status):
     conn.commit()
     conn.close()
 
+ 
+def get_school(school_id):
+    conn = get_conn()
+    row = conn.execute(
+        "SELECT s.*, p.name AS plan_name, p.max_students "
+        "FROM schools s JOIN plans p ON p.id = s.plan_id WHERE s.id = ?",
+        (school_id,),
+    ).fetchone()
+    conn.close()
+    return dict(row) if row else None
     
+ 
 if __name__ == "__main__":    
     init_db()
     conn = get_conn()
