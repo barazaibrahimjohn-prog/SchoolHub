@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Students - SchoolHub{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>{{ school.name }}: add a student</h2>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Admission number</label>
+    <input name="admission_no" required>
+    <label>Full name</label>
+    <input name="full_name" required>
+    <label>Class</label>
+    <input name="class_name" required>
+    <label>Parent phone</label>
+    <input name="parent_phone">
+    <button type="submit">Add student</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Students ({{ students|length }} of {{ school.max_students }})</h2>
+  <table width="100%" cellpadding="6">
+    <tr align="left"><th>Adm No</th><th>Name</th><th>Class</th><th>Parent phone</th></tr>
+    {% for s in students %}
+    <tr>
+      <td>{{ s.admission_no }}</td>
+      <td>{{ s.full_name }}</td>
+      <td>{{ s.class_name }}</td>
+      <td>{{ s,parent_phone }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4">No students yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}
+    
+     

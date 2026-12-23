@@ -167,6 +167,37 @@ def get_school(school_id):
     return dict(row) if row else None
     
  
+def list_students(school_id):
+    conn = get_conn()
+    rows = conn.execute(
+        "SELECT * FROM students WHERE school_id = ? ORDER BY full_name",
+        (school_id,),
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def count_students(school_id):
+    conn = get_conn()
+    row = conn.execute(
+        "SELECT COUNT(*) AS n FROM students WHERE school_id = ?", (school_id,)
+    ).fetchone()
+    conn.close()
+    return row["n"]
+    
+
+def add_student(school_id, admission_no, full_name, class_name, parent_phone):
+    conn = get_conn()
+    conn.execute(
+        "INSERT INTO students "
+        "(school_id, admission_no, full_name, class_name, parent_phone) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (school_id, admission_no, full_name, class_name, parent_phone),
+    )
+    conn.commit()
+    conn.close()
+        
+ 
 if __name__ == "__main__":    
     init_db()
     conn = get_conn()

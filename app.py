@@ -141,6 +141,36 @@ def create_school_admin(school_id):
             flash("That username is already taken.")
     return redirect(url_for("schools"))
  
+
+@app.route("/students", methods=["GET", "POST"])
+@role_required("school_admin", "teacher")
+def students():
+    school = db.get_school(session["school_id"])
+    if not school or school["status"] != "active":
+        abort(403)
+    if request.method == "POST":
+        admission_no = request.form.get("admission_no", "").strip()
+        full_name = request.form.get("full_name", "").strip()
+        class_name = request.form.get("class_name", "").strip()
+        parent_phone = request.form.get("parent_phone", "").strip()
+        if not (admission_no and full_name and class_name):
+            flash("Admission number, name and class are required.")
+        elif db.count_students(school["id"]) >= school["max_students"]:
+            flash("Student limit for your plan has been reached.")
+        else:
+            try:
+                db.add_student(
+                    school["id"], admission_no, full_name, class_name, parent_phone
+                )
+                db.log_activity(session["user_id"], "add_student", admission_no)
+                flash("Student added.")
+            except sqlite3.IntegrityError:
+                flash("That admission number already exists in your school.")
+        return redirect(url_for("students"))
+    return render_template(
+        "students.html", school=school, students=db.list_students(school["id"])
+    )
+        
  
 if __name__ == "__main__":    
     app.run(debug=True)
