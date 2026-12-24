@@ -260,6 +260,33 @@ def student_balance(student_id):
     conn.close()
     return {"fees": fees, "paid": paid, "balance": fees - paid}
     
+
+def school_summary(school_id):
+    conn = get_conn()
+    students = conn.execute(
+        "SELECT COUNT(*) AS n FROM students WHERE school_id = ?",
+        (school_id,),
+    ).fetchone()["n"]
+    fees = conn.execute(
+        "SELECT COALESCE(SUM(f.amount), 0) AS t "
+        "FROM fees f JOIN students s ON s.id = f.student_id "
+        "WHERE s.school_id = ?",
+        (school_id,),
+    ).fetchone()["t"]
+    paid = conn.execute(
+        "SELECT COALESCE(SUM(p.amount), 0) AS t "
+        "FROM payments p JOIN students s ON s.id = p.student_id "
+        "WHERE s.school_id = ?",
+        (school_id,),
+    ).fetchone()["t"]
+    conn.close()
+    return {
+        "students": students,
+        "fees": fees,
+        "paid": paid,
+        "outstanding": fees - paid,
+    }
+    
  
 if __name__ == "__main__":    
     init_db()

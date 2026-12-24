@@ -3,7 +3,34 @@
 {% block content %}
 <div class="card">
   <h2>Welcome, {{ session.username }}</h2>
-  <p>Your role: {{ session.role }}</p> {% if session.role == 'super_admin' %}<p><a href="{{ url_for('schools') }}">Manage schools</a></p>{% endif %}
-  {% if session.role in ['school_admin', 'teacher'] %}<p><a href="{{ url_for('students') }}">Students</a></p>{% endif %}  
+  <p>Your role: {{ session.role }}</p>
+  {% if session.role == 'super_admin' %}
+    <p><a href="{{ url_for('schools') }}">Manage schools</a></p>{% endif %}
+  {% if session.role in ['school_admin', 'teacher'] %}
+    <p><a href="{{ url_for('students') }}">Students</a></p>{% endif %}  
 </div>
+
+{% if summary and school %}
+<div class="card">
+  <h3>{{ school.name }} ({{ school.plan_name }} Plan)</h3>
+  <table>
+    <tr>
+      <th>Students</th>
+      <td>{{ summary.students }} / {{ school.max_students }}</td>
+    </tr>
+    <tr>
+      <th>Total Fees Billed</th>
+      <td>KES {{ "{:,.2f}".format(summary.fees) }}</td>
+    </tr>
+    <tr>
+      <th>Total Collected</th>
+      <td>KES {{ "{:,.2f}".format(summary.paid) }}</td>
+    </tr>
+    <tr>
+      <th>Outstanding Balance</th>
+      <td>KES {{ "{:,.2f}".format(summary.outstanding) }}</td>
+    </tr>
+  </table>
+</div>
+{% endif %}
 {% endblock %}

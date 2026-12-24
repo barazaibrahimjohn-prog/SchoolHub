@@ -86,8 +86,15 @@ def logout():
     
 @app.route("/dashboard")
 @login_required
-def dashboard():    
-    return render_template("dashboard.html")
+def dashboard():
+    school = None
+    summary = None
+    if session.get("role") == "school_admin":
+        school = db.get_school(session["school_id"])
+        summary = db.school_summary(session["school_id"])
+    return render_template(
+        "dashboard.html", school=school, summary=summary
+    )
     
  
 @app.route("/schools", methods=["GET", "POST"])
