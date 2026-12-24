@@ -250,6 +250,132 @@ def student_detail(student_id):
         totals=db.student_balance(student_id),
     )
     
- 
+
+@app.route("/students/<int:student_id>/edit", methods=["POST"])
+@role_required("school_admin")
+def edit_student(student_id):
+    school = active_school()
+    student = db.get_student(school["id"], student_id)
+    if not student:
+        abort(404)
+    admission_no = request.form.get("admission_no", "").strip()
+    full_name = request.form.get("full_name", "").strip()
+    class_name = request.form.get("class_name", "").strip()
+    parent_phone = request.form.get("parent_phone", "").strip()
+    if not (admission_no and full_name and class_name):
+        flash("Admission number, name and class are required.")
+    else:
+        try:
+            db.update_student(
+                school["id"], student_id,
+                admission_no, full_name, class_name, parent_phone,
+            )
+            db.log_activity(session["user_id"], "edit_student", admission_no)
+            flash("Student updated.")
+        except sqlite3.IntegrityError:
+            flash("That asmission number already exists in your school.")
+    return redirect(url_for("student_detail", student_id=student_id))
+    
+    
+@app.route("/students/<int:student_id>/delete", methods=["POST"])
+@role_required("school_admin")
+def delete_student(student_id):
+    school = active_school()
+    student = db.get_student(school["id"], student_id)
+    if not student:
+        abort(404)
+    db.delete_student(school["id"], student_id)
+    db.log_activity(
+        session["user_id"], "delete_student", student["admission_no"]
+    )
+    flash("Student deleted.")
+    return redirect(url_for("students"))
+
+
+@app.route("/students/<int:student_id>/fees/<int:fee_id>/edit", methods=["POST"])
+@role_required("school_admin")
+def edit_fee(student_id, fee_id):
+    school = active_school()
+    student = db.get_student(school["id"], student_id)
+    if not student:
+        abort(404)
+    term = request.form.get("term", "").strip()
+    amount = request.form.get("amount", type=float)
+    if not term or not amount or amount <= 0:
+        flash("Term and an amount greater than zero are required.")
+    elif not db.update_fee(school["id"], student_id, fee_id, term, amount):
+        abort(404)
+    else:
+        db.log_activity(
+            session["user_id"], "edit_fee",
+            student["admission_no"] + " " + term + " " + str(amount),
+        )
+        flash("Fee updated.")
+    return redirect(url_for("student_detail", student_id=student_id))
+    
+    
+@app.route("/students/<int:student_id>/fees/<int:fee_id>/delete", methods=["POST"])
+@role_required("school_admin")
+def delete_fee(student_id, fee_id):
+    school = active_school()
+    student = db.get_student(school["id"], student_id)
+    if not student:
+        abort(404)
+    if not db.delete_fee(school["id"], student_id, fee_id):
+        abort(404)
+    db.log_activity(
+        session["user_id"], "delete_fee",
+        student["admission_no"] + "#" + str(fee_id),
+    )
+    flash("Fee deleted.")
+    return redirect(url_for("student_detail", student_id=student_id))
+    
+    
+@app.route("/students/<int:student_id>/payments/<int:payment_id>/edit", methods=["POST"])
+@role_required("school_admin")
+def edit_payment(student_id, payment_id):
+    school = active_school()
+    student = db.get_student(school["id"], student_id)
+    if not student:
+        abort(404)
+    amount = request.form.get("amount", type=float)
+    method = request.form.get("method", "").strip()
+    reference = request.form.get("reference", "").strip()
+    if not amount or amount <= 0:
+        flash("Enter an amount greater than zero.")
+    elif method not in ("M-Pesa", "Cash", "Bank"):
+        flash("Choose a payment method.")
+    elif method == "M-Pesa" and not reference:
+        flash("M-Pesa payments need a reference code.")
+    elif not db.update_payment(
+        school["id"], student_id, payment_id, amount, method, reference
+    ):
+        abort(404)
+    else:
+        db.log_activity(
+            session["user_id"], "edit_payment",
+            student["admission_no"] + " " + method + " " + str(amount),
+        )
+        flash("Payment updated.")
+    return redirect(url_for("student_detail", student_id=student_id))
+    
+    
+@app.route("/students/<int:student_id>/payments/<int:payment_id>/delete", methods=["POST"])
+@role_required("school_admin")
+def delete_payment(student_id, payment_id):
+    school = active_school()
+    student = db.get_student(school["id"], student_id)
+    if not student:
+        abort(404)
+    if not db.delete_payment(school["id"], student_id, payment_id):
+        abort(404)
+    db.log_activity(
+        session["user_id"], "delete_payment",
+        student["admission_no"] + " #" + str(payment_id),
+    )
+    flash("Payment deleted.")
+    return redirect(url_for("student_detail", student_id=student_id))
+    
+            
 if __name__ == "__main__":    
     app.run(debug=True)

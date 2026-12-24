@@ -330,6 +330,84 @@ def list_activity_logs(limit=100):
     conn.close()
     return [dict(r) for r in rows]
     
+
+def update_student(
+    school_id, student_id, admission_no, full_name, class_name, parent_phone
+):
+    conn = get_conn()
+    cur = conn.execute(
+        "UPDATE students "
+        "SET admission_no = ?, full_name = ?, class_name = ?, parent_phone = ? "
+        "WHERE id = ? AND school_id = ?",
+        (admission_no, full_name, class_name, parent_phone, student_id, school_id),
+    )
+    conn.commit()
+    conn.close()
+    return cur.rowcount > 0
+    
+    
+def delete_student(school_id, student_id):
+    conn = get_conn()
+    cur = conn.execute(
+        "DELETE FROM students WHERE id = ? AND school_id = ?",
+        (student_id, school_id),
+    )
+    conn.commit()
+    conn.close()
+    return cur.rowcount > 0
+
+
+def update_fee(school_id, student_id, fee_id, term, amount):
+    conn = get_conn()
+    cur = conn.execute(
+        "UPDATE fees SET term = ?, amount = ? " 
+        "WHERE id = ? AND student_id = ? "
+        "AND student_id IN (SELECT id FROM students WHERE school_id = ?)",
+        (term, amount, fee_id, student_id, school_id),
+    )
+    conn.commit()
+    conn.close()
+    return cur.rowcount > 0
+
+
+def delete_fee(school_id, student_id, fee_id):
+    conn = get_conn()
+    cur = conn.execute(
+        "DELETE FROM fees "
+        "WHERE id = ? AND student_id = ? "
+        "AND student_id IN (SELECT id FROM students WHERE school_id = ?)",
+        (fee_id, student_id, school_id),
+    )
+    conn.commit()
+    conn.close()
+    return cur.rowcount > 0
+
+
+def update_payment(school_id, student_id, payment_id, amount, method, reference):
+    conn = get_conn()
+    cur = conn.execute(
+        "UPDATE payments SET amount = ?, method = ?, reference = ? "
+        "WHERE id = ? AND student_id = ? "
+        "AND student_id IN (SELECT id FROM students WHERE school_id = ?)",
+        (amount, method, reference, payment_id, student_id, school_id),
+    )
+    conn.commit()
+    conn.close()
+    return cur.rowcount > 0
+
+
+def delete_payment(school_id, student_id, payment_id):
+    conn = get_conn()
+    cur = conn.execute(
+        "DELETE FROM payments "
+        "WHERE id = ? AND student_id = ? "
+        "AND student_id IN (SELECT id FROM students WHERE school_id = ?)",
+        (payment_id, student_id, school_id),
+    )
+    conn.commit()
+    conn.close()
+    return cur.rowcount > 0
+
  
 if __name__ == "__main__":    
     init_db()
