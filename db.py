@@ -287,6 +287,49 @@ def school_summary(school_id):
         "outstanding": fees - paid,
     }
     
+
+def platform_summary():
+    conn = get_conn()
+    status_rows = conn.execute(
+        "SELECT status, COUNT(*) AS n from schools GROUP BY status"
+    ).fetchall()
+    by_status = {"active": 0, "suspended": 0}
+    for r in status_rows:
+        by_status[r["status"]] = r["n"]
+    plan_rows = conn.execute(
+        "SELECT p.name, p.price_per_term, "
+        "COUNT(s.id) AS school_count, "
+        "COALESCE(SUM(CASE WHEN s.status = 'active' THEN 1 ELSE 0 END), 0) AS active_count, "
+        "COALESCE(SUM(CASE WHEN s.status = 'active' THEN p.price_per_term ELSE 0 END), 0) AS revenue "
+        "FROM plans p LEFT JOIN schools s ON s.plan_id = p.id "
+        "GROUP BY p.id, p.name, p.price_per_term ORDER BY p.id"
+    ).fetchall()
+    plans = [dict(r) for r in plan_rows]
+    total_students = conn.execute(
+        "SELECT COUNT(*) AS n FROM students"
+    ).fetchone()["n"]
+    conn.close()
+    return {
+        "by_status": by_status,
+        "plans": plans,
+        "total_schools": by_status["active"] + by_status["suspended"],
+        "total_students": total_students,
+        "total_revenue": sum(p["revenue"] for p in plans),
+    }
+    
+    
+def list_activity_logs(limit=100):
+    conn = get_conn()
+    rows = conn.execute(
+        "SELECT a.id, a.action, a.detail, a.created_at, "
+        "COALESCE(u.username, 'unknown') AS username "
+        "FROM activity_logs a LEFT JOIN users u ON u.id = a.user_id "
+        "ORDER BY a.id DESC LIMIT ?",
+        (limit,),
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+    
  
 if __name__ == "__main__":    
     init_db()

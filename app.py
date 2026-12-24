@@ -89,13 +89,27 @@ def logout():
 def dashboard():
     school = None
     summary = None
+    platform = None
     if session.get("role") == "school_admin":
         school = db.get_school(session["school_id"])
         summary = db.school_summary(session["school_id"])
+    elif session.get("role") == "super_admin":
+        platform = db.platform_summary()
     return render_template(
-        "dashboard.html", school=school, summary=summary
+        "dashboard.html", 
+        school=school, 
+        summary=summary,
+        platform=platform,
     )
     
+
+@app.route("/activity")
+@role_required("super_admin")
+def activity():
+    return render_template(
+        "activity.html", logs=db.list_activity_logs(100)
+    )
+
  
 @app.route("/schools", methods=["GET", "POST"])
 @role_required("super_admin")

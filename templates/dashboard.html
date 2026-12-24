@@ -5,9 +5,14 @@
   <h2>Welcome, {{ session.username }}</h2>
   <p>Your role: {{ session.role }}</p>
   {% if session.role == 'super_admin' %}
-    <p><a href="{{ url_for('schools') }}">Manage schools</a></p>{% endif %}
+    <p>
+      <a href="{{ url_for('schools') }}">Manage schools</a> |
+      <a href="{{ url_for('activity') }}">Activity log</a>
+    </p>
+  {% endif %}
   {% if session.role in ['school_admin', 'teacher'] %}
-    <p><a href="{{ url_for('students') }}">Students</a></p>{% endif %}  
+    <p><a href="{{ url_for('students') }}">Students</a></p>
+  {% endif %}
 </div>
 
 {% if summary and school %}
@@ -33,4 +38,47 @@
   </table>
 </div>
 {% endif %}
+
+{% if platform %}
+<div class="card">
+  <h3>Platform Overview</h3>
+  <table>
+    <tr>
+      <th>Total Schools</th>
+      <td>{{ platform.total_schools }} ({{ platform.by_status.active }} active, {{ platform.by_status.suspended }} suspended)</td>
+    </tr>
+    <tr>
+      <th>Total Students</th>
+      <td>{{ platform.total_students }}</td>
+    </tr>
+    <tr>
+      <th>Active Term Revenue</th>
+      <td>KES {{ "{:,.2f}".format(platform.total_revenue) }}</td>
+    </tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Revenue by Plan</h3>
+  <table>
+    <tr>
+      <th>Plan</th>
+      <th>Price / Term</th>
+      <th>Schools</th>
+      <th>Active</th>
+      <th>Revenue</th>
+    </tr>
+    {% for p in platform.plans %}
+    <tr>
+      <td>{{ p.name }}</td>
+      <td>KES {{ "{:,.2f}".format(p.price_per_term) }}</td>
+      <td>{{ p.school_count }}</td>
+      <td>{{ p.active_count }}</td>
+      <td>KES {{ "{:,.2f}".format(p.revenue) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
 {% endblock %}
+      
