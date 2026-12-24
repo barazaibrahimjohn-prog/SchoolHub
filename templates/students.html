@@ -24,7 +24,7 @@
     {% for s in students %}
     <tr>
       <td>{{ s.admission_no }}</td>
-      <td>{{ s.full_name }}</td>
+      <td><a href="{{ url_for('student_detail', student_id=s.id) }}">{{ s.full_name }}</a></td>
       <td>{{ s.class_name }}</td>
       <td>{{ s,parent_phone }}</td>
     </tr>

@@ -196,7 +196,70 @@ def add_student(school_id, admission_no, full_name, class_name, parent_phone):
     )
     conn.commit()
     conn.close()
+    
         
+def get_student(school_id, student_id):
+    conn = get_conn()
+    row = conn.execute(
+        "SELECT * FROM students WHERE id = ? AND school_id = ?",
+        (student_id, school_id),
+    ).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+    
+def list_fees(student_id):
+    conn = get_conn()
+    rows = conn.execute(
+        "SELECT * FROM fees WHERE student_id = ? ORDER BY id", (student_id,)
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+    
+def add_fee(student_id, term, amount):
+    conn = get_conn()
+    conn.execute(
+        "INSERT INTO fees (student_id, term, amount) VALUES (?, ?, ?)",
+        (student_id, term, amount),
+    )
+    conn.commit()
+    conn.close()
+    
+    
+def list_payments(student_id):
+    conn = get_conn()
+    rows = conn.execute(
+        "SELECT * FROM payments WHERE student_id = ? ORDER BY id", (student_id,)
+    ).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+    
+    
+def add_payment(student_id, amount, method, reference):
+    conn = get_conn()
+    conn.execute(
+        "INSERT INTO payments (student_id, amount, method, reference) "
+        "VALUES (?, ?, ?, ?)",
+        (student_id, amount, method, reference),
+    )
+    conn.commit()
+    conn.close()
+    
+    
+def student_balance(student_id):    
+    conn = get_conn()
+    fees = conn.execute(
+        "SELECT COALESCE(SUM(amount), 0) AS t FROM fees WHERE student_id = ?",
+        (student_id,),
+    ).fetchone()["t"]
+    paid = conn.execute(
+        "SELECT COALESCE(SUM(amount), 0) AS t FROM payments WHERE student_id = ?",
+        (student_id,),
+    ).fetchone()["t"]
+    conn.close()
+    return {"fees": fees, "paid": paid, "balance": fees - paid}
+    
  
 if __name__ == "__main__":    
     init_db()

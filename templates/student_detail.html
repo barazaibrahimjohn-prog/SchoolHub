@@ -1,0 +1,76 @@
+(% extends "base.html" %}
+{% block title %}{{ student.full_name }} - SchoolHub{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('students') }}">&larr; Back to students</a></p>
+
+<div class="card">
+  <h2>{{ student.full_name }}</h2>
+  <p>Adm No: {{ student.admission_no }} | Class: {{ student.class_name }}</p>
+  <p>Total fees: KES {{ "%.2f"|format(totals.fees) }}
+     | Paid: KES {{ "%.2f"|format(totals.paid) }}
+     | <strong>Balance: KES {{ "%.2f"|format(totals.balance) }}</strong></p>
+</div>
+
+{% if session.role == 'school_admin' %}
+<div class="card">
+  <h3>Add a fee</h3>  
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="kind" value="fee">
+    <label>Term (for example Term 1 2027)</label>
+    <input name="term" required>
+    <label>Amount (KES)</label>
+    <input name="amount" type="number" step="0.01" min="0.01" required>
+    <button type="submit">Add fee</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Record a payment</h3>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="kind" value="payment">
+    <label>Amount (KES)</label>
+    <input name="amount" type="number" step="0.01" min="0.01" required>
+    <label>Method</label>
+    <select name="method">
+      <option>M-Pesa</option>
+      <option>Cash</option>
+      <option>Bank</option>
+    </select>
+    <label>Reference (required for M-Pesa)</label>
+    <input name="reference">
+    <button type="submit">Record payment</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <h3>Fees</h3>
+  <table width="100%" cellpadding="6">
+    <tr align="left"><th>Term</th><th>Amount</th></tr>
+    {% for f in fees %}
+    <tr><td>{{ f.term }}</td><td>{{ "%.2f"|format(f.amount) }}</td></tr>
+    {% else %}
+    <tr><td colspan="2">No fees yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h3>Payments</h3>
+  <table width="100%" cellpadding="6">
+    <tr align="left"><th>Date</th><th>Amount</th><th>Method</th><th>Reference</th></tr>
+    {% for p in payments %}
+    <tr>
+      <td>{{ p.paid_at }}</td>
+      <td>{{ "%.2f"|format(p.amount) }}</td>
+      <td>{{ p.method }}</td>
+      <td>{{ p.reference }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4">No payments yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

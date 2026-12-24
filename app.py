@@ -171,6 +171,64 @@ def students():
         "students.html", school=school, students=db.list_students(school["id"])
     )
         
+
+def active_school():
+    school = db.get_school(session["school_id"])
+    if not school or school["status"] != "active":
+        abort(403)
+    return school
+    
+
+@app.route("/students/<int:student_id>", methods=["GET", "POST"])
+@role_required("school_admin", "teacher")
+def student_detail(student_id):
+    school = active_school()
+    student = db.get_student(school["id"], student_id)
+    if not student:
+        abort(404)
+    if request.method == "POST":
+        if session["role"] != "school_admin":
+            abort(403)
+        kind = request.form.get("kind")        
+        amount = request.form.get("amount", type=float)
+        if not amount or amount <= 0:
+            flash("Enter an amount greater than zero.")
+        elif kind == "fee":
+            term = request.form.get("term", "").strip()
+            if not term:
+                flash("Term is required.")
+            else:
+                db.add_fee(student_id, term, amount)
+                db.log_activity(
+                    session["user_id"], "add_fee",
+                    student["admission_no"] + " " + term + " " + str(amount),
+                )
+                flash("Fee added.")
+        elif kind == "payment":
+            method = request.form.get("method", "").strip()
+            reference = request.form.get("reference", "").strip()
+            if method not in ("M-Pesa", "Cash", "Bank"):
+                flash("Choose a payment method.")
+            elif method == "M-Pesa" and not reference:
+                flash("M-Pesa payments need a reference code.")
+            else:
+                db.add_payment(student_id, amount, method, reference)
+                db.log_activity(
+                    session["user_id"], "add_payment",
+                    student["admission_no"] + " " + method + " " + str(amount),
+                )
+                flash("Payment recorded.")
+        else:
+            abort(400)
+        return redirect(url_for("student_detail", student_id=student_id))
+    return render_template(
+        "student_detail.html",
+        student=student,
+        fees=db.list_fees(student_id),
+        payments=db.list_payments(student_id),
+        totals=db.student_balance(student_id),
+    )
+    
  
 if __name__ == "__main__":    
     app.run(debug=True)
