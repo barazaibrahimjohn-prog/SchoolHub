@@ -1,3 +1,4 @@
+import os
 import sqlite3
 import secrets
 from functools import wraps
@@ -9,7 +10,7 @@ from flask import (
 import db
 
 app = Flask(__name__)
-app.secret_key = "change-this-before-real-use"
+app.secret_key = os.environ.get("SCHOOLHUB_SECRET_KEY") or secrets.token_hex(32)
 db.init_db()
 
 
@@ -57,12 +58,19 @@ def index():
         return redirect(url_for("dashboard"))
     return redirect(url_for("login"))
 
+MAX_FAILED_LOGINS = 5
+LOCKOUT_MINUTES = 15
+
 
 @app.route("/login", methods=["GET", "POST"])
 def login():    
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
+        if username and db.count_recent_failed_logins(username, LOCKOUT_MINUTES) >= MAX_FAILED_LOGINS:
+            db.log_activity(None, "login_blocked", username)
+            flash(f"Too many failed attempts. Try again in {LOCKOUT_MINUTES} minutes.")
+            return render_template("login.html"), 429
         user = db.verify_user(username, password)
         if user:
             session.clear()

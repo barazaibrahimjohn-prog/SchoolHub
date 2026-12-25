@@ -408,6 +408,18 @@ def delete_payment(school_id, student_id, payment_id):
     conn.close()
     return cur.rowcount > 0
 
+
+def count_recent_failed_logins(username, minutes=15):
+    conn = get_conn()
+    row = conn.execute(
+        "SELECT COUNT(*) AS n FROM activity_logs "
+        "WHERE action = 'failed_login' AND LOWER(detail) = LOWER(?) "
+        "AND created_at >= datetime('now', ?)",
+        (username, f"-{int(minutes)} minutes"),
+    ).fetchone()
+    conn.close()
+    return row["n"]
+
  
 if __name__ == "__main__":    
     init_db()
