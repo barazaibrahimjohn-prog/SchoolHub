@@ -1,4 +1,7 @@
 venv/
-__pycache__/
-*.db
 backups/
+__pycache__/
+*.pyc
+.pytest_cache/
+hub.db
+.env
