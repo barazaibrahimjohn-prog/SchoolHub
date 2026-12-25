@@ -22,7 +22,16 @@
 <div class="card">
   <h2>All schools</h2>
   <table width="100%" cellpadding="6">
-    <tr align="left"><th>Name</th><th>Code</th><th>Plan</th><th>Students</th><th>Status</th><th></th></th>Create school admin</th></tr>
+    <tr align="left">
+      <th>Name</th>
+      <th>Code</th>
+      <th>Plan</th>
+      <th>Students</th>
+      <th>Status</th>
+      <th>SMS Balance</th>
+      <th></th>
+      <th>Create school admin</th>
+    </tr>
     {% for s in schools %}
     <tr>
       <td>{{ s.name }}</td>
@@ -30,6 +39,15 @@
       <td>{{ s.plan_name }}</td>
       <td>{{ s.student_count }}</td>
       <td>{{ s.status }}</td>
+      <td>
+        <div><strong>{{ "%.2f"|format(s.sms_balance) }}</strong></div>
+        <form method="post" action="{{ url_for('update_sms_credits', school_id=s.id) }}" style="margin:4px 0 0 0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input name="amount" type="number" step="0.01" min="0.01" placeholder="amt" required style="width:70px">
+          <button type="submit" name="kind" value="add">Add</button>
+          <button type="submit" name="kind" value="deduct">Deduct</button>
+        </form>
+      </td>
       <td>
         <form method="post" action="{{ url_for('school_status', school_id=s.id) }}" style="margin:0">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -52,8 +70,8 @@
       </td>
     </tr>
     {% else %}
-    <tr><td colspan="7">No schools yet.</td></tr>
+    <tr><td colspan="8">No schools yet.</td></tr>
     {% endfor %}
   </table>
 </div>
-{% endblock %}  
+{% endblock %}

@@ -384,6 +384,37 @@ def delete_payment(student_id, payment_id):
     flash("Payment deleted.")
     return redirect(url_for("student_detail", student_id=student_id))
     
+
+@app.route("/schools/<int:school_id>/sms", methods=["POST"])
+@role_required("super_admin")
+def update_sms_credits(school_id):
+    school = db.get_school(school_id)
+    if not school:
+        abort(404)
+    kind = request.form.get("kind")
+    amount = request.form.get("amount", type=float)
+    if not amount or amount <= 0:
+        flash("Enter an SMS amount greater than zero.")
+    elif kind == "add":
+        db.add_sms_credits(school_id, amount)
+        db.log_activity(
+            session["user_id"], "sms_topup",
+            school["code"] + " +" + str(amount),
+        )
+        flash("SMS credits added.")
+    elif kind == "deduct":
+        if db.deduct_sms_credits(school_id, amount):
+            db.log_activity(
+                session["user_id"], "sms_deduct",
+                school["code"] + " -" + str(amount),
+            )
+            flash("SMS credits deducted.")
+        else:
+            flash("Insufficient SMS credit balance.")
+    else:
+        abort(400)
+    return redirect(url_for("schools"))
+
             
 if __name__ == "__main__":    
     app.run(debug=True)

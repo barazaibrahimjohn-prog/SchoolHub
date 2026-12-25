@@ -420,6 +420,33 @@ def count_recent_failed_logins(username, minutes=15):
     conn.close()
     return row["n"]
 
+
+def add_sms_credits(school_id, amount):
+    if amount <= 0:
+        return False
+    conn = get_conn()
+    cur = conn.execute(
+        "UPDATE schools SET sms_balance = sms_balance + ? WHERE id = ?",
+        (amount, school_id),
+    )
+    conn.commit()
+    conn.close()
+    return cur.rowcount > 0
+    
+    
+def deduct_sms_credits(school_id, amount):
+    if amount <= 0:
+        return False
+    conn = get_conn()
+    cur = conn.execute(
+        "UPDATE schools SET sms_balance = sms_balance - ? "
+        "WHERE id = ? AND sms_balance >= ?",
+        (amount, school_id, amount),
+    )
+    conn.commit()
+    conn.close()
+    return cur.rowcount > 0
+
  
 if __name__ == "__main__":    
     init_db()
